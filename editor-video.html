@@ -57,7 +57,7 @@ input[type=color]{padding:2px;height:36px;width:100%}
 <p class="hint" id="msg">Elige un video para empezar. Arrastra el texto sobre la imagen para moverlo.</p>
 
 <div class="tabs" role="tablist">
-<button class='on' data-t='a'>Plantillas</button><button data-t='b'>Texto</button><button data-t='e'>Efectos</button><button data-t='f'>Stickers</button><button data-t='g'>Ajustes</button><button data-t='h'>Clip</button><button data-t='c'>Filtros</button><button data-t='d'>Exportar</button>
+<button class='on' data-t='a'>Plantillas</button><button data-t='b'>Texto</button><button data-t='e'>Efectos</button><button data-t='f'>Stickers</button><button data-t='g'>Ajustes</button><button data-t='h'>Clip</button><button data-t='m'>Música</button><button data-t='c'>Filtros</button><button data-t='d'>Exportar</button>
 </div>
 
 <section class="pan on" id="a"><div class="grid" id="tpls"></div></section>
@@ -107,6 +107,12 @@ input[type=color]{padding:2px;height:36px;width:100%}
 <div class='row'><label>Volumen</label><input type='range' id='vol' min='0' max='100' value='100'></div>
 <button id='mi'>Inicio aquí</button> <button id='mo'>Fin aquí</button> <button id='mr'>Restablecer</button>
 <p class='hint' id='trm'>Mueve la barra de tiempo y marca dónde empieza y termina tu video.</p></section>
+<section class='pan' id='m'>
+<p class='hint'>Agrega música o un audio de tu teléfono. Se escucha al reproducir y queda mezclada al exportar.</p>
+<input type='file' id='mfile' accept='audio/*,.mp3,.m4a,.wav,.aac,.ogg,.opus' style='width:100%'>
+<div class='row'><label>Volumen música</label><input type='range' id='mvol' min='0' max='100' value='80'></div>
+<p class='hint'>El volumen del video original se cambia en la pestaña Clip.</p>
+<button id='mdel'>Quitar música</button><p class='hint' id='mmsg'></p></section>
 <section class='pan' id='d'>
 <div class='row'><label>Calidad</label><select id='res'><option value='1280'>720p</option><option value='1920' selected>1080p (Full HD)</option><option value='2560'>2K</option><option value='3840'>4K (pesado)</option></select></div>
 <button class="p" id="exp" style="width:100%">Grabar y descargar</button>
@@ -191,6 +197,11 @@ function syncfx(){[...$('efx').children].forEach(b=>b.classList.toggle('on',!!S.
 EFX.forEach(([k,n])=>{const b=document.createElement('button');b.textContent=n;b.dataset.k=k;b.onclick=()=>{S.fxs[k]=S.fxs[k]?0:1;syncfx()};$('efx').appendChild(b)});
 [['dx','x'],['dy','y'],['dw','w'],['dh','h']].forEach(([i,k])=>$(i).oninput=()=>S.dl[k]=+$(i).value);
 $('dl').onchange=()=>S.dl.on=$('dl').checked?1:0;
+const mus=new Audio();mus.loop=true;mus.volume=.8;let AU=null;
+function AC(){if(AU){AU.c&&AU.c.resume();return}try{const c=new (window.AudioContext||window.webkitAudioContext)(),d=c.createMediaStreamDestination(),v=c.createMediaElementSource(vid),m=c.createMediaElementSource(mus);[v,m].forEach(n=>{n.connect(c.destination);n.connect(d)});AU={c,d}}catch(e){AU={fail:1}}}
+$('mfile').onchange=e=>{const f=e.target.files[0];if(!f)return;mus.src=URL.createObjectURL(f);$('mmsg').textContent='Música lista: '+f.name};
+$('mvol').oninput=()=>mus.volume=$('mvol').value/100;
+$('mdel').onclick=()=>{mus.pause();mus.removeAttribute('src');mus.load();$('mmsg').textContent='Música quitada.'};
 const BR=()=>({1280:6e6,1920:12e6,2560:20e6,3840:45e6})[$('res').value];
 $('add').onclick=()=>{S.tx.push(newText());S.sel=S.tx.length-1;sync()};
 $('del').onclick=()=>{if(S.sel<0)return;S.tx.splice(S.sel,1);S.sel=S.tx.length-1;sync()};
@@ -204,8 +215,8 @@ document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
 $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;vid.src=URL.createObjectURL(f);say('Cargando…')};
 vid.onloadedmetadata=()=>{$('seek').max=dur();S.ti=0;S.to=0;vid.playbackRate=+$('spd').value;S.tx.forEach(t=>{if(t.e>dur()||t.e<=0)t.e=dur()});vid.currentTime=0;say('Listo. Prueba una plantilla.')};
 vid.onerror=()=>say('No se pudo abrir ese video. Prueba con un archivo MP4 o WebM.');
-$('play').onclick=()=>{if(!vid.src)return;if(vid.paused){vid.muted=false;if(vid.currentTime<S.ti||vid.currentTime>=trimEnd()-.1)vid.currentTime=S.ti;vid.play()}else vid.pause()};
-vid.onplay=()=>$('play').textContent='⏸';vid.onpause=()=>$('play').textContent='▶';
+$('play').onclick=()=>{if(!vid.src)return;if(vid.paused){AC();vid.muted=false;if(vid.currentTime<S.ti||vid.currentTime>=trimEnd()-.1)vid.currentTime=S.ti;vid.play()}else vid.pause()};
+vid.onplay=()=>{$('play').textContent='⏸';if(mus.src){mus.currentTime=Math.max(0,vid.currentTime-S.ti);mus.play().catch(()=>{})}};vid.onpause=()=>{$('play').textContent='▶';mus.pause()};
 $('seek').oninput=()=>vid.currentTime=+$('seek').value;
 const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 
@@ -271,7 +282,7 @@ $('exp').onclick=()=>{
  if(!window.MediaRecorder){$('exm').textContent='Este navegador no puede grabar video. Prueba con Chrome.';return}
  {const o=SZ[$('ar').value],k=+$('res').value/Math.max(o[0],o[1]);cv.width=Math.round(o[0]*k);cv.height=Math.round(o[1]*k)}
  const st=cv.captureStream(30);
- try{vid.muted=false;const vs=vid.captureStream?vid.captureStream():null;if(vs)vs.getAudioTracks().forEach(t=>st.addTrack(t))}catch(e){}
+ try{vid.muted=false;AC();if(AU&&AU.d)AU.d.stream.getAudioTracks().forEach(t=>st.addTrack(t));else{const vs=vid.captureStream?vid.captureStream():null;if(vs)vs.getAudioTracks().forEach(t=>st.addTrack(t))}}catch(e){}
  const ch=[],mr=MR=new MediaRecorder(st,{videoBitsPerSecond:BR(),mimeType:MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')?'video/webm;codecs=vp9,opus':'video/webm'});
  mr.ondataavailable=e=>e.data.size&&ch.push(e.data);
  mr.onstop=()=>{S.rec=false;[cv.width,cv.height]=SZ[$('ar').value];vid.muted=true;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(ch,{type:'video/webm'}));a.download='mi-video.webm';a.click();$('exm').textContent='Listo: se descargó mi-video.webm.'};
