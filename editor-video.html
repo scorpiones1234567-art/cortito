@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <title>Cortito – Editor de video</title>
 <script src='https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.js'></script>
+<link rel='manifest' href='manifest.json'><meta name='theme-color' content='#0b0b0d'><link rel='icon' href='icon-192.png'>
 <meta name="claude:search" content="Editor de video en el navegador. Sube un video, elige una plantilla, agrega textos con muchos estilos de letra y animaciones, mejora la imagen con un botón automático y descarga el resultado. Incluye línea de tiempo, stickers, ajustes de color, recorte, velocidad, volteo y fundido. Parecido a CapCut o InShot.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Bangers&family=Bebas+Neue&family=Caveat:wght@700&family=Lobster&family=Orbitron:wght@800&family=Pacifico&family=Permanent+Marker&family=Playfair+Display:ital,wght@1,800&family=Press+Start+2P&family=Rubik+Glitch&family=Bungee&family=Righteous&family=Satisfy&family=Monoton&family=Creepster&family=Cinzel:wght@800&family=Special+Elite&family=Rock+Salt&family=Black+Ops+One&family=Lilita+One&family=Abril+Fatface&family=Dancing+Script:wght@700&family=Staatliches&family=Faster+One&family=Fredericka+the+Great&family=Shadows+Into+Light&family=Luckiest+Guy&family=Chewy&family=Fredoka:wght@700&family=Titan+One&family=Sigmar+One&family=Rubik+Mono+One&family=Oswald:wght@700&family=Montserrat:wght@900&family=Poppins:wght@800&family=Great+Vibes&family=Yellowtail&family=Sacramento&family=Kaushan+Script&family=Amatic+SC:wght@700&family=Gloria+Hallelujah&family=VT323&family=Nosifer&family=Eater&family=Pirata+One&family=UnifrakturCook:wght@700&family=Bungee+Inline&family=Russo+One&family=Audiowide&family=Bungee+Shade&family=Fascinate&display=swap" rel="stylesheet">
@@ -78,9 +79,22 @@ header select{background:var(--sf2);border:0;border-radius:10px;padding:8px 10px
 .stage:fullscreen{align-items:center;background:#000}
 .stage:fullscreen canvas{max-height:100vh}
 #fs{background:none;border:0;font-size:22px;padding:4px 8px}
+#home{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}
+.hbox{max-width:360px}
+.logo{width:72px;height:72px;margin:0 auto 14px;border-radius:20px;background:var(--ac);display:flex;align-items:center;justify-content:center;font-size:30px;color:#04101c}
+#home h2{font-size:28px;margin:0 0 8px}
+#home p{color:var(--mu);margin:0}
+.bigbtn{display:block;background:var(--ac);color:#04101c;font-weight:700;padding:16px;border-radius:16px;font-size:17px;margin:22px 0 10px;cursor:pointer}
+#home ul{list-style:none;padding:0;color:var(--mu);display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:18px}
+h1{cursor:pointer}
+.tr{height:28px!important}
+.hh{position:absolute;top:0;bottom:0;left:0;width:18px;background:#fff;border-radius:6px 0 0 6px;touch-action:none}
+.hh.r{left:auto;right:0;border-radius:0 6px 6px 0}
+.hh::after{content:'';position:absolute;top:8px;bottom:8px;left:7px;width:3px;background:#2b4a73;border-radius:2px}
 </style>
 </head>
 <body>
+<div id='home'><div class='hbox'><div class='logo'>▶</div><h2>Cortito</h2><p>Editor de video gratis y sin marca de agua. Plantillas, efectos, letras y exportación hasta 4K.</p><label class='bigbtn' for='file'>＋ Nuevo proyecto</label><button id='hback' style='display:none'>Seguir editando</button><ul><li>🎬 23 plantillas</li><li>✨ 14 efectos</li><li>🔤 50+ tipos de letra</li><li>🎵 Música y recorte</li></ul></div></div>
 <main>
 <header><h1>Cortito</h1><button class='p' id='topx'>Exportar</button></header>
 <div class="stage"><canvas id="cv" width="1280" height="720"></canvas></div>
@@ -94,10 +108,10 @@ header select{background:var(--sf2);border:0;border-radius:10px;padding:8px 10px
 <p class="hint" id="msg">Elige un video para empezar. Arrastra el texto sobre la imagen para moverlo.</p>
 
 <div class="tabs" role="tablist">
-<button class='on' data-t='a'>Plantillas</button><button data-t='b'>Texto</button><button data-t='e'>Efectos</button><button data-t='f'>Stickers</button><button data-t='g'>Ajustes</button><button data-t='h'>Clip</button><button data-t='m'>Música</button><button data-t='c'>Filtros</button><button data-t='d'>Exportar</button>
+<button data-t='a'>Plantillas</button><button data-t='b'>Texto</button><button data-t='e'>Efectos</button><button data-t='f'>Stickers</button><button data-t='g'>Ajustes</button><button data-t='h'>Clip</button><button data-t='m'>Música</button><button data-t='c'>Filtros</button><button data-t='d'>Exportar</button>
 </div>
 
-<section class="pan on" id="a"><div class="grid" id="tpls"></div></section>
+<section class="pan" id="a"><div class="grid" id="tpls"></div></section>
 
 <section class="pan" id="b">
 <div class="chips" id="chips"></div>
@@ -187,7 +201,7 @@ const TPL=[
 {n:'Apuntes',f:'Normal',x:'',t:{t:'Nota del día',font:'Shadows Into Light',size:110,color:'#fff27a',stroke:'#000000',sw:5,anim:'fade',y:.5}}];
 let MR,S={tx:[],sel:-1,flt:'none',rec:false,adj:{b:100,c:100,s:100,h:0,bl:0,v:0},fx:0,flip:0,ti:0,to:0};
 const trimEnd=()=>S.to>0?S.to:dur();
-function F(){const a=S.adj;return (S.flt=='none'?'':S.flt+' ')+'brightness('+a.b+'%) contrast('+a.c+'%) saturate('+a.s+'%) hue-rotate('+a.h+'deg) blur('+a.bl+'px)'}
+function F(){const a=S.adj;let f=S.flt=='none'?'':S.flt+' ';if(a.b!=100)f+='brightness('+a.b+'%) ';if(a.c!=100)f+='contrast('+a.c+'%) ';if(a.s!=100)f+='saturate('+a.s+'%) ';if(a.h)f+='hue-rotate('+a.h+'deg) ';if(a.bl)f+='blur('+a.bl+'px)';return f||'none'}
 const SZ={'16/9':[1280,720],'9/16':[720,1280],'1/1':[1000,1000],'21/9':[1280,544]};
 const dur=()=>vid.duration||10;
 const say=m=>$('msg').textContent=m;
@@ -226,7 +240,7 @@ function renderTL(){const d=dur();let h='<div class="tr" style="left:'+S.ti/d*10
  $('tl').innerHTML=(mus.src?'<div class=tm>♪ Música</div>':'')+h+'<div class="ph" id="ph"></div>';$('tl').style.height=(30+Math.min(S.tx.length,4)*20)+'px';
  $('trm').textContent='Recorte: '+fmt(S.ti)+' a '+fmt(trimEnd())}
 setInterval(renderTL,300);
-$('tl').onclick=e=>{const b=e.target.closest('.tb');if(b){S.sel=+b.dataset.i;sync()}else{const r=$('tl').getBoundingClientRect();vid.currentTime=(e.clientX-r.left)/r.width*dur()}};
+$('tl').onclick=e=>{if(SK){SK=0;return}const b=e.target.closest('.tb');if(b){S.sel=+b.dataset.i;sync()}else{const r=$('tl').getBoundingClientRect();vid.currentTime=(e.clientX-r.left)/r.width*dur()}};
 S.dl={on:0,x:75,y:85,w:22,h:10};
 S.fxs={};
 const EFX=[['bars','Barras cine'],['grain','Grano'],['glitch','Glitch'],['vhs','VHS'],['pulse','Latido'],['zoom','Zoom lento'],['shake','Temblor'],['flash','Destello'],['luz','Luz cálida'],['bloom','Resplandor'],['mirror','Espejo'],['pixel','Pixelado'],['inv','Negativo'],['snow','Nieve']];
@@ -239,6 +253,23 @@ function AC(){if(AU){AU.c&&AU.c.resume();return}try{const c=new (window.AudioCon
 $('mfile').onchange=e=>{const f=e.target.files[0];if(!f)return;mus.src=URL.createObjectURL(f);$('mmsg').textContent='Música lista: '+f.name};
 $('mvol').oninput=()=>mus.volume=$('mvol').value/100;
 $('mdel').onclick=()=>{mus.pause();mus.removeAttribute('src');mus.load();$('mmsg').textContent='Música quitada.'};
+const CODECS=[['avc1.640034','avc'],['avc1.64003E','avc'],['hvc1.1.6.L186.B0','hevc'],['av01.0.16M.08','av1']];let TC=null;
+async function tryCfg(W,H,br,fps){for(const[c,m]of CODECS){const x={codec:c,width:W,height:H,bitrate:br,framerate:fps};try{if((await VideoEncoder.isConfigSupported(x)).supported){TC={x,m};return true}}catch(e){}}return false}
+async function probe(){for(const o of $('res').options){const w=+o.value,h=Math.round(w*9/16/2)*2,ok=await tryCfg(w,h,Math.round(w*h*3.6),30);o.textContent=o.textContent.replace(/ [✓✗]/,'')+(ok?' ✓':' ✗')}$('exm').textContent='Las calidades con ✓ funcionan en tu celular. Las que tienen ✗ no.'}
+if(window.VideoEncoder)probe();else $('exm').textContent='Este navegador no admite exportar en alta calidad. Usa Chrome.';
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+$('hback').onclick=()=>$('home').style.display='none';
+document.querySelector('h1').onclick=()=>{$('home').style.display='flex';$('hback').style.display=vid.src?'block':'none'};
+let TD=null,SK=0;
+function renderTL(){const d=dur(),e=trimEnd();
+ let h=`<div class='tr' style='left:${S.ti/d*100}%;width:${(e-S.ti)/d*100}%'><i class='hh' data-h='i'></i><i class='hh r' data-h='o'></i></div>`;
+ S.tx.forEach((t,i)=>h+=`<div class='tb${i==S.sel?' on':''}' data-i='${i}' style='left:${t.s/d*100}%;width:${Math.max(3,(t.e-t.s)/d*100)}%;top:${38+i%4*20}px'>${t.t.slice(0,12).replace(/[<&]/g,'')}</div>`);
+ $('tl').innerHTML=(mus.src?`<div class='tm'>♪ Música</div>`:'')+h+`<div class='ph' id='ph'></div>`;
+ $('tl').style.height=(46+Math.min(S.tx.length,4)*20+(mus.src?20:0))+'px';
+ $('trm').textContent='Recorte: '+fmt(S.ti)+' a '+fmt(e)+'. Arrastra las asas blancas de la línea de tiempo.'}
+$('tl').onpointerdown=e=>{const h=e.target.dataset&&e.target.dataset.h;if(h){TD=h;try{$('tl').setPointerCapture(e.pointerId)}catch(x){}e.preventDefault()}};
+$('tl').onpointermove=e=>{if(!TD)return;const r=$('tl').getBoundingClientRect(),t=Math.min(dur(),Math.max(0,(e.clientX-r.left)/r.width*dur()));if(TD=='i'){S.ti=Math.min(t,trimEnd()-.3);vid.currentTime=S.ti}else{S.to=Math.max(t,S.ti+.3);if(S.to>=dur()-.05)S.to=0;vid.currentTime=Math.max(0,trimEnd()-.05)}renderTL()};
+$('tl').onpointerup=$('tl').onpointercancel=()=>{if(TD)SK=1;TD=null};
 const PX=document.createElement('canvas'),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 {const rr=$('res').parentNode;document.querySelector('header').insertBefore($('res'),$('topx'));rr.style.display='none'}
 $('topx').onclick=()=>{const b=document.querySelector('[data-t=d]');if(!b.classList.contains('on'))b.click();$('exp').click()};
@@ -248,8 +279,8 @@ const STY=[['Blanco',{color:'#ffffff',stroke:'#000000',sw:0,glow:0,bg:''}],['Con
 STY.forEach(([n,o])=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{const t=S.tx[S.sel];if(!t)return;Object.assign(t,o);sync()};$('sty').appendChild(b)});
 async function expHQ(){
  const M=window.Mp4Muxer,msg=t=>$('exm').textContent=t;
- const o=SZ[$('ar').value],k=+$('res').value/Math.max(o[0],o[1]),W=Math.round(o[0]*k/2)*2,H=Math.round(o[1]*k/2)*2,fps=30,spd=+$('spd').value||1,D=(trimEnd()-S.ti)/spd,N=Math.max(1,Math.round(D*fps)),br=Math.round(W*H*fps*.12);
- let cfg=null,cod;
+ const o=SZ[$('ar').value],fps=30,spd=+$('spd').value||1,D=(trimEnd()-S.ti)/spd,N=Math.max(1,Math.round(D*fps));let W,H,br;
+ let cfg=null,cod;for(const r of [7680,3840,2560,1920,1280].filter(r=>r<=+$('res').value)){const k=r/Math.max(o[0],o[1]);W=Math.round(o[0]*k/2)*2;H=Math.round(o[1]*k/2)*2;br=Math.round(W*H*fps*.12);if(await tryCfg(W,H,br,fps)){cfg=TC.x;cod=TC.m;break}}
  for(const[c,m]of[['avc1.640034','avc'],['avc1.64003E','avc'],['hvc1.1.6.L186.B0','hevc'],['av01.0.16M.08','av1']]){const x={codec:c,width:W,height:H,bitrate:br,framerate:fps};try{if((await VideoEncoder.isConfigSupported(x)).supported){cfg=x;cod=m;break}}catch(e){}}
  if(!cfg){if(+$('res').value>=3840){msg('Este dispositivo no puede crear video a esa resolución. Elige 2K o 1080p.');return true}return false}
  msg('Preparando audio…');
@@ -280,7 +311,7 @@ async function expHQ(){
     await ae.flush()}}
   mx.finalize();
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([mx.target.buffer],{type:'video/mp4'}));a.download='mi-video.mp4';a.click();
-  msg('Listo: se descargó mi-video.mp4 en '+W+'x'+H+'.');
+  msg('Listo: se descargó mi-video.mp4 en '+W+'x'+H+(W<Math.round(o[0]*(+$('res').value)/Math.max(o[0],o[1]))-2?' (tu celular no admite la calidad elegida, se usó la mayor posible).':'.'));
  }finally{S.rec=false;S.hq=0;[cv.width,cv.height]=SZ[$('ar').value];vid.currentTime=S.ti}
  return true}
 const BR=()=>({1280:6e6,1920:12e6,2560:20e6,3840:45e6,7680:90e6})[$('res').value];
@@ -294,8 +325,8 @@ document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{const cl=b.c
  document.querySelectorAll('.pan').forEach(p=>p.classList.toggle('on',!cl&&p.id==b.dataset.t))});
 
 $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;vid.src=URL.createObjectURL(f);say('Cargando…')};
-vid.onloadedmetadata=()=>{$('seek').max=dur();S.ti=0;S.to=0;vid.playbackRate=+$('spd').value;S.tx.forEach(t=>{if(t.e>dur()||t.e<=0)t.e=dur()});vid.currentTime=0;say('Listo. Prueba una plantilla.')};
-vid.onerror=()=>say('No se pudo abrir ese video. Prueba con un archivo MP4 o WebM.');
+vid.onloadedmetadata=()=>{$('seek').max=dur();S.ti=0;S.to=0;vid.playbackRate=+$('spd').value;$('home').style.display='none';S.tx.forEach(t=>{if(t.e>dur()||t.e<=0)t.e=dur()});vid.currentTime=0;say('Listo. Prueba una plantilla.')};
+vid.onerror=()=>{const c=vid.error?vid.error.code:0;say('No se pudo reproducir ese video (código '+c+'). Si es HEVC o muy pesado, prueba con un MP4 H.264.');$('exm').textContent='Error de video código '+c}
 $('play').onclick=()=>{if(!vid.src)return;if(vid.paused){AC();vid.muted=false;if(vid.currentTime<S.ti||vid.currentTime>=trimEnd()-.1)vid.currentTime=S.ti;vid.play()}else vid.pause()};
 vid.onplay=()=>{$('play').textContent='⏸';if(mus.src){mus.currentTime=Math.max(0,vid.currentTime-S.ti);mus.play().catch(()=>{})}};vid.onpause=()=>{$('play').textContent='▶';mus.pause()};
 $('seek').oninput=()=>vid.currentTime=+$('seek').value;
@@ -364,7 +395,7 @@ function render(){
  }
 draw();
 
-$('exp').onclick=async()=>{if(vid.src&&window.VideoEncoder&&window.Mp4Muxer&&!S.rec){try{if(await expHQ())return}catch(e){S.hq=0;S.rec=false;$('exm').textContent='El modo rápido falló ('+e.message+'), usando el modo normal.'}}
+$('exp').onclick=async()=>{if(vid.src&&+$('res').value>=2560&&!(window.VideoEncoder&&window.Mp4Muxer)){$('exm').textContent='La exportación 4K necesita Chrome actualizado e internet para cargar la librería mp4-muxer. Recarga la página e intenta otra vez.';return}if(vid.src&&window.VideoEncoder&&window.Mp4Muxer&&!S.rec){try{if(await expHQ())return}catch(e){S.hq=0;S.rec=false;$('exm').textContent='Error al exportar: '+(e&&e.message||e)+'. Prueba una calidad menor (1080p).';if(+$('res').value>=2560)return}}
  if(!vid.src){$('exm').textContent='Primero elige un video.';return}
  if(!window.MediaRecorder){$('exm').textContent='Este navegador no puede grabar video. Prueba con Chrome.';return}
  {const o=SZ[$('ar').value],k=+$('res').value/Math.max(o[0],o[1]);cv.width=Math.round(o[0]*k);cv.height=Math.round(o[1]*k)}
